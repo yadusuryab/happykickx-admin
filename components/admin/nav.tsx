@@ -20,7 +20,7 @@ const navItems = [
   { href: "/admin/categories", label: "Categories", icon: Grid },
   { href: "/admin/brands", label: "Brands", icon: Folder },
   { href: "/admin/reviews", label: "Reviews", icon: Star },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  // { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 // First 4 sit in the phone bar. The rest live in the "More" sheet.
@@ -46,7 +46,7 @@ export function AdminNav() {
   }, [more]);
 
   const tab =
-    "group flex w-full flex-col items-center gap-1 py-3 text-[9px] font-bold uppercase tracking-[0.2em] transition-colors duration-300 md:flex-row md:gap-2 md:py-4 md:text-[11px]";
+    "group flex w-full flex-col items-center gap-1 py-3 text-sm font-bold  tracking-tight transition-colors duration-300 md:flex-row md:gap-2 md:py-4 md:text-[11px]";
   const bar =
     "absolute left-1/2 top-0 h-0.5 -translate-x-1/2 bg-secondary transition-all duration-500 ease-out md:bottom-0 md:top-auto";
 
@@ -83,7 +83,7 @@ export function AdminNav() {
           </div>
         )}
 
-        <ul className="mx-auto grid max-w-3xl grid-cols-5 md:flex md:justify-center md:gap-10">
+        <ul className="mx-auto grid max-w-3xl grid-cols-4 md:flex md:justify-center md:gap-10">
           {navItems.map(({ href, label, icon: Icon }, i) => {
             const active = isActive(href);
             return (
@@ -97,7 +97,7 @@ export function AdminNav() {
                     active ? "text-white" : "text-white/40 hover:text-white"
                   }`}
                 >
-                  <span className="hidden text-secondary md:inline">0{i + 1}</span>
+                  {/* <span className="hidden text-secondary md:inline">0{i + 1}</span> */}
                   <Icon
                     className={`h-5 w-5 transition-transform duration-300 md:hidden ${
                       active ? "-translate-y-0.5 text-secondary" : "group-active:scale-90"
@@ -116,7 +116,7 @@ export function AdminNav() {
           })}
 
           {/* More tab. Phones only. */}
-          <li className="relative md:hidden">
+          {/* <li className="relative md:hidden">
             <button
               type="button"
               aria-expanded={more}
@@ -136,7 +136,7 @@ export function AdminNav() {
               <span>More</span>
               <span className={`${bar} ${overflowActive ? "w-8" : "w-0"}`} />
             </button>
-          </li>
+          </li> */}
         </ul>
       </nav>
     </>

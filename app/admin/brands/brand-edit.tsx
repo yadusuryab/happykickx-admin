@@ -19,28 +19,30 @@ import { slugify, type Brand } from "../../../lib/brand-shared";
 
 type Media = { file: File; url: string };
 
-// brand === null means "create".
+// Edit only. Creating (one or many) lives in brand-bulk-add.tsx.
+// The slug is never shown or edited: it stays as created so existing URLs don't break.
 export default function BrandEdit({
   brand,
   brands,
   onSaved,
   onClose,
 }: {
-  brand: Brand | null;
+  brand: Brand;
   brands: Brand[];
   onSaved: (next: Brand[]) => void;
   onClose: () => void;
 }) {
-  const isNew = !brand;
-  const total = brands.length + (isNew ? 1 : 0);
-  const [title, setTitle] = useState(brand?.title ?? "");
-  const [slug, setSlug] = useState(brand?.slug ?? "");
-  const [slugTouched, setSlugTouched] = useState(!isNew);
-  const [order, setOrder] = useState(brand?.orderNumber ?? total);
+  const total = brands.length;
+  const [title, setTitle] = useState(brand.title);
+  const [order, setOrder] = useState(brand.orderNumber);
   const [img, setImg] = useState<Media | null>(null);
   const [busy, setBusy] = useState<"image" | "save" | null>(null);
   const [err, setErr] = useState("");
   const imgRef = useRef<HTMLInputElement>(null);
+
+  // Warn (don't block) if another brand already uses this name.
+  const nameSlug = slugify(title);
+  const clash = !!nameSlug && brands.some((c) => c._id !== brand._id && c.slug === nameSlug);
 
   const pickImage = async (file?: File) => {
     if (!file) return;
@@ -58,11 +60,7 @@ export default function BrandEdit({
 
   const save = async () => {
     const t = title.trim();
-    const s = slugify(slug);
-    if (!t) return setErr("Title is required");
-    if (!s) return setErr("Slug is required");
-    if (brands.some((c) => c.slug === s && c._id !== brand?._id))
-      return setErr("Slug is already used");
+    if (!t) return setErr("Name is required");
     setErr("");
     setBusy("save");
 
@@ -70,40 +68,26 @@ export default function BrandEdit({
       const pos = Math.max(1, Math.min(order, total));
 
       let imageField: any;
-      let imgUrl = brand?.img;
+      let imgUrl = brand.img;
       if (img) {
         const asset = await client.assets.upload("image", img.file, {
           filename: img.file.name,
         });
-        imageField = {
-          _type: "image",
-          asset: { _type: "reference", _ref: asset._id },
-        };
+        imageField = { _type: "image", asset: { _type: "reference", _ref: asset._id } };
         imgUrl = asset.url;
       }
 
-      const base = {
-        title: t,
-        slug: { _type: "slug", current: s },
-        ...(imageField ? { logo: imageField } : {}),
-      };
-
+      const id = brand._id;
       const tx = client.transaction();
-      let id = brand?._id ?? "";
-      if (isNew) {
-        id = `brand-${s}-${Date.now().toString(36)}`;
-        tx.create({ _id: id, _type: "brand", ...base, orderNumber: pos });
-      } else {
-        tx.patch(id, (p) => p.set({ ...base, orderNumber: pos }));
-      }
+      tx.patch(id, (p) =>
+        p.set({
+          title: t,
+          orderNumber: pos,
+          ...(imageField ? { logo: imageField } : {}),
+        }),
+      );
 
-      const me: Brand = {
-        _id: id,
-        title: t,
-        slug: s,
-        img: imgUrl,
-        orderNumber: pos,
-      };
+      const me: Brand = { _id: id, title: t, slug: brand.slug, img: imgUrl, orderNumber: pos };
       const list = brands.filter((c) => c._id !== id);
       list.splice(pos - 1, 0, me);
       const next = list.map((c, i) => ({ ...c, orderNumber: i + 1 }));
@@ -115,7 +99,7 @@ export default function BrandEdit({
       }
       await tx.commit();
 
-      toast.success(isNew ? "Brand added" : "Brand saved");
+      toast.success("Brand saved");
       onSaved(next);
       onClose();
     } catch (e) {
@@ -126,19 +110,16 @@ export default function BrandEdit({
 
   return (
     <Modal onClose={onClose}>
-      <ModalHead
-        title={isNew ? <>New<br />brand.</> : <>Edit<br />brand.</>}
-        onClose={onClose}
-      />
+      <ModalHead title={<>Edit<br />brand.</>} onClose={onClose} />
       <ModalBody>
         <div>
           <label className={labelCls}>Logo</label>
           <div className="flex items-center gap-4">
-            <Thumb src={img?.url ?? brand?.img} className="h-24 w-24" />
+            <Thumb src={img?.url ?? brand.img} className="h-24 w-24" />
             <div>
               <Btn onClick={() => imgRef.current?.click()} loading={busy === "image"}>
                 <Upload className="h-4 w-4" />
-                {img || brand?.img ? "Replace" : "Upload"}
+                {img || brand.img ? "Replace" : "Upload"}
               </Btn>
               <p className="mt-2 text-xs font-medium text-neutral-400">
                 Any size. Auto-compressed.
@@ -160,26 +141,15 @@ export default function BrandEdit({
         <div>
           <label className={labelCls}>Brand name</label>
           <input
-            className={inputCls}
+            className={`${inputCls} ${clash ? "!border-amber-400" : ""}`}
             value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              if (!slugTouched) setSlug(slugify(e.target.value));
-            }}
+            onChange={(e) => setTitle(e.target.value)}
           />
-        </div>
-
-        <div>
-          <label className={labelCls}>Slug</label>
-          <input
-            className={inputCls}
-            value={slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              setSlug(e.target.value);
-            }}
-            onBlur={() => setSlug((v) => slugify(v))}
-          />
+          {clash && (
+            <p className="mt-2 text-xs font-semibold text-amber-600">
+              Another brand already has this name.
+            </p>
+          )}
         </div>
 
         <div>
@@ -192,7 +162,7 @@ export default function BrandEdit({
             value={order}
             onChange={(e) => setOrder(Number(e.target.value) || 1)}
           />
-          {order !== brand?.orderNumber && (
+          {order !== brand.orderNumber && (
             <p className="mt-2 text-xs font-semibold text-amber-600">
               Others will shift. Max {total}.
             </p>
@@ -203,13 +173,8 @@ export default function BrandEdit({
       </ModalBody>
       <ModalFoot>
         <Btn onClick={onClose}>Cancel</Btn>
-        <Btn
-          variant="primary"
-          onClick={save}
-          loading={busy === "save"}
-          disabled={!!busy}
-        >
-          {isNew ? "Add brand" : "Save changes"}
+        <Btn variant="primary" onClick={save} loading={busy === "save"} disabled={!!busy}>
+          Save changes
         </Btn>
       </ModalFoot>
     </Modal>

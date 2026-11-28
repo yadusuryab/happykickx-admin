@@ -24,6 +24,7 @@ import { QUERY as BRAND_QUERY, type Brand } from "@/lib/brand-shared";
 const MB = 1024 * 1024;
 const MAX_VIDEO_MB = 300;
 const TARGET_MB = 4; // Vercel body limit is ~4.5MB
+const DEFAULT_EXTRA_SHIPPING = 100;
 
 type Media = { file: File; url: string };
 
@@ -68,13 +69,26 @@ export default function ProductEdit({
     stock: shoe.stock ?? 0,
     isDisabled: shoe.isDisabled ?? false,
     disableReason: shoe.disableReason ?? "",
+    // Loaded from the document below (not part of the list query)
+    extraShipping: false,
+    extraShippingAmount: DEFAULT_EXTRA_SHIPPING as number | "",
   });
-  // Brand + category are references. Load the current ones once.
+  // Brand, category and shipping are read from the document once.
   const [refs, setRefs] = useState<{ category: string; brand: string } | null>(null);
   useEffect(() => {
     client
-      .fetch(`*[_id == $id][0]{ "category": category._ref, "brand": brand._ref }`, { id: shoe._id })
-      .then((r) => setRefs({ category: r?.category ?? "", brand: r?.brand ?? "" }))
+      .fetch(
+        `*[_id == $id][0]{ "category": category._ref, "brand": brand._ref, extraShipping, extraShippingAmount }`,
+        { id: shoe._id },
+      )
+      .then((r) => {
+        setRefs({ category: r?.category ?? "", brand: r?.brand ?? "" });
+        setF((p) => ({
+          ...p,
+          extraShipping: !!r?.extraShipping,
+          extraShippingAmount: r?.extraShippingAmount ?? DEFAULT_EXTRA_SHIPPING,
+        }));
+      })
       .catch(() => setRefs({ category: "", brand: "" }));
   }, [shoe._id]);
 
@@ -152,6 +166,8 @@ export default function ProductEdit({
 
   const save = async () => {
     if (!refs) return;
+    if (f.extraShipping && f.extraShippingAmount === "")
+      return toast.error("Enter the extra shipping charge");
     setBusy("save");
     try {
       const order = Math.max(1, Math.min(f.orderNumber, total));
@@ -171,9 +187,11 @@ export default function ProductEdit({
       }
       await Promise.all(jobs);
 
-      const { disableReason, ...rest } = f;
+      const { disableReason, extraShippingAmount, ...rest } = f;
       const fields = {
         ...rest,
+        extraShippingAmount:
+          extraShippingAmount === "" ? DEFAULT_EXTRA_SHIPPING : extraShippingAmount,
         orderNumber: order,
         tags: toList(tags),
         colorVariants: toList(colors),
@@ -317,6 +335,40 @@ export default function ProductEdit({
               2 pair offer
             </Chip>
           </div>
+        </div>
+
+        <div>
+          <label className={labelCls}>Shipping</label>
+          <div className="flex flex-wrap gap-2">
+            <Chip
+              active={f.extraShipping}
+              onClick={() => setF((p) => ({ ...p, extraShipping: !p.extraShipping }))}
+            >
+              Extra shipping
+            </Chip>
+          </div>
+          {f.extraShipping && (
+            <div className="mt-3">
+              <label className={labelCls}>Extra shipping charge (₹)</label>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                className={inputCls}
+                value={f.extraShippingAmount}
+                onChange={(e) =>
+                  setF({
+                    ...f,
+                    extraShippingAmount:
+                      e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value))),
+                  })
+                }
+              />
+              <p className="mt-2 text-xs font-medium text-neutral-400">
+                Charged once per order. In 2 pair orders, only the higher charge applies.
+              </p>
+            </div>
+          )}
         </div>
 
         <div>

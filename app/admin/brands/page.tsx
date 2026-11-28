@@ -21,12 +21,10 @@ import {
 } from "@/components/admin/ui";
 import { QUERY, type Brand } from "../../../lib/brand-shared";
 
-const BrandEdit = dynamic(
-  () => import("./brand-edit"),
-  { ssr: false },
-);
+const BrandEdit = dynamic(() => import("./brand-edit"), { ssr: false });
+const BrandBulkAdd = dynamic(() => import("./brand-bulk-add"), { ssr: false });
 
-// "new" opens the create form. A string id opens edit. null is closed.
+// "new" opens the add-brands form. A string id opens edit. null is closed.
 type Open = "new" | string | null;
 
 export default function BrandsPage() {
@@ -60,16 +58,12 @@ export default function BrandsPage() {
       <PageHead count={data && `${data.length} brands`} title="Brands.">
         <Btn variant="primary" className="h-12" onClick={() => setOpen("new")}>
           <Plus className="h-4 w-4" />
-          <span className="hidden md:inline">Add brand</span>
+          <span className="hidden md:inline">Add brands</span>
         </Btn>
       </PageHead>
 
       <div className="mt-6 flex flex-col gap-3 sm:mt-8">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Search brand or slug…"
-        />
+        <SearchInput value={search} onChange={setSearch} placeholder="Search brands…" />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm font-semibold text-neutral-500">
             {filtered.length} of {data?.length ?? 0}
@@ -115,7 +109,7 @@ export default function BrandsPage() {
         {data && !rows.length && (
           <Empty
             text={search ? "No brands found." : "No brands yet."}
-            action={search ? undefined : "Add brand"}
+            action={search ? undefined : "Add brands"}
             onAction={search ? () => setSearch("") : () => setOpen("new")}
           />
         )}
@@ -123,15 +117,26 @@ export default function BrandsPage() {
 
       <Pager page={page} pages={pages} onPage={setPage} />
 
-      {data && (open === "new" || editing) && (
-        <BrandEdit
-          key={editing?._id ?? "new"}
-          brand={editing ?? null}
+      {data && open === "new" && (
+        <BrandBulkAdd
           brands={data}
           onClose={() => setOpen(null)}
           onSaved={(next) => {
             mutate(() => next);
             refetch(); // picks up the new image URLs
+          }}
+        />
+      )}
+
+      {data && editing && (
+        <BrandEdit
+          key={editing._id}
+          brand={editing}
+          brands={data}
+          onClose={() => setOpen(null)}
+          onSaved={(next) => {
+            mutate(() => next);
+            refetch();
           }}
         />
       )}

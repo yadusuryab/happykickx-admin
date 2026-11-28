@@ -43,7 +43,7 @@ const shoe = {
     { name: "productName", title: "Shoe Name", type: "string", validation: (Rule: any) => Rule.required() },
     { name: "images", title: "Images", type: "array", of: [{ type: "image" }], options: { layout: "grid" } },
     { name: "price", title: "Price (1 pair)", type: "number", validation: (Rule: any) => Rule.required().min(0) },
-    { name: "offer2Pair", title: "Include in 2 pair offer", type: "boolean", initialValue: false },
+    { name: "offer2Pair", title: "Include in 2 pair offer", type: "boolean", initialValue: true },
     { name: "brand", title: "Brand", type: "reference", to: [{ type: "brand" }] },
     { name: "category", title: "Category", type: "reference", to: [{ type: "category" }] },
     { name: "sizes", title: "Sizes", type: "array", of: [{ type: "number" }], options: { list: sizes }, initialValue: sizes },
