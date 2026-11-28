@@ -275,6 +275,7 @@ export default function ProductEdit({
 
         <div className="grid grid-cols-2 gap-4">
           <div>
+            
             <label className={labelCls}>Category</label>
             <select
               className={inputCls}
