@@ -320,7 +320,7 @@ export default function NewProductPage() {
         </Link>
         <h1 className="text-3xl font-extrabold leading-none tracking-tight">
           New
-          <br />
+         
           product.
         </h1>
       </div>

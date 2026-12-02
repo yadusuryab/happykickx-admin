@@ -23,6 +23,20 @@ const navItems = [
   // { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
+// Pages where the nav should NOT show.
+// Use "*" to match a single path segment (e.g. an id).
+const HIDDEN_ON = [
+  "/admin/products/new",
+  "/admin/products/*/edit",
+];
+
+const isHidden = (pathname: string) =>
+  HIDDEN_ON.some((p) =>
+    p.includes("*")
+      ? new RegExp("^" + p.replace("*", "[^/]+") + "$").test(pathname)
+      : pathname === p
+  );
+
 // First 4 sit in the phone bar. The rest live in the "More" sheet.
 // Desktop shows all of them inline.
 const PRIMARY = 4;
@@ -44,6 +58,9 @@ export function AdminNav() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [more]);
+
+  // Must come after all hooks.
+  if (isHidden(pathname)) return null;
 
   const tab =
     "group flex w-full flex-col items-center gap-1 py-3 text-sm font-bold  tracking-tight transition-colors duration-300 md:flex-row md:gap-2 md:py-4 md:text-[11px]";
@@ -74,7 +91,10 @@ export function AdminNav() {
                       isActive(href) ? "text-secondary" : "text-white/70"
                     }`}
                   >
-                    <Icon className="h-5 w-5" strokeWidth={isActive(href) ? 2.5 : 1.75} />
+                    <Icon
+                      className="h-5 w-5"
+                      strokeWidth={isActive(href) ? 2.5 : 1.75}
+                    />
                     {label}
                   </Link>
                 </li>
@@ -100,14 +120,18 @@ export function AdminNav() {
                   {/* <span className="hidden text-secondary md:inline">0{i + 1}</span> */}
                   <Icon
                     className={`h-5 w-5 transition-transform duration-300 md:hidden ${
-                      active ? "-translate-y-0.5 text-secondary" : "group-active:scale-90"
+                      active
+                        ? "-translate-y-0.5 text-secondary"
+                        : "group-active:scale-90"
                     }`}
                     strokeWidth={active ? 2.5 : 1.75}
                   />
                   <span>{label}</span>
                   <span
                     className={`${bar} ${
-                      active ? "w-8 md:w-full" : "w-0 group-hover:w-4 md:group-hover:w-full"
+                      active
+                        ? "w-8 md:w-full"
+                        : "w-0 group-hover:w-4 md:group-hover:w-full"
                     }`}
                   />
                 </Link>
